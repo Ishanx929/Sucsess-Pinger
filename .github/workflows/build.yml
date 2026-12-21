@@ -28,10 +28,9 @@ jobs:
       - name: Find and Build APK
         run: |
           PROJECT_DIR=$(dirname "$(find . -maxdepth 4 -name 'settings.gradle' | head -n 1)")
-          echo "Found Gradle project at: $PROJECT_DIR"
           cd "$PROJECT_DIR"
           echo "sdk.dir=/usr/local/lib/android/sdk" > local.properties
-          gradle assembleDebug --no-daemon
+          gradle assembleDebug --no-daemon --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
