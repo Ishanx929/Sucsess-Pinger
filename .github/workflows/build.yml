@@ -27,10 +27,19 @@ jobs:
 
       - name: Build Debug APK
         run: |
-          GRADLE_FILE=$(find . -path './.git' -prune -o -path './.github' -prune -o -maxdepth 4 \( -name 'settings.gradle' -o -name 'settings.gradle.kts' \) -print | head -n 1)
-          PROJECT_DIR=$(dirname "$GRADLE_FILE")
+          MANIFEST=$(find . -path './.git' -prune -o -path './.github' -prune -o -name 'AndroidManifest.xml' -print | head -n 1)
+          if [ -z "$MANIFEST" ]; then
+            echo "AndroidManifest.xml not found. Repo layout:"
+            find . -maxdepth 4 -not -path './.git*'
+            exit 1
+          fi
+
+          PROJECT_DIR=$(echo "$MANIFEST" | sed -E 's|(.*)/app/src/main/AndroidManifest\.xml|\1|')
+          if [ "$PROJECT_DIR" = "$MANIFEST" ]; then
+            PROJECT_DIR="."
+          fi
+
           echo "Using PROJECT_DIR: $PROJECT_DIR"
-          test -f "$PROJECT_DIR/app/src/main/AndroidManifest.xml"
           cd "$PROJECT_DIR"
           echo "sdk.dir=/usr/local/lib/android/sdk" > local.properties
           grep -q "android.useAndroidX=true" gradle.properties 2>/dev/null || echo "android.useAndroidX=true" >> gradle.properties
