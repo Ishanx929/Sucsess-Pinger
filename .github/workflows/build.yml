@@ -29,29 +29,6 @@ jobs:
       - name: Setup local.properties
         run: echo "sdk.dir=/usr/local/lib/android/sdk" > local.properties
 
-      - name: Ensure settings.gradle exists
-        run: |
-          if [ ! -f settings.gradle ] && [ ! -f settings.gradle.kts ]; then
-            cat << 'EOF' > settings.gradle
-            pluginManagement {
-              repositories {
-                google()
-                mavenCentral()
-                gradlePluginPortal()
-              }
-            }
-            dependencyResolutionManagement {
-              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
-              repositories {
-                google()
-                mavenCentral()
-              }
-            }
-            rootProject.name = "ZeroPinger"
-            include ':app'
-            EOF
-          fi
-
       - name: Install Gradle
         uses: gradle/actions/setup-gradle@v3
         with:
