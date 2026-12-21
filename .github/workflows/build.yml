@@ -25,15 +25,14 @@ jobs:
         with:
           gradle-version: '8.2'
 
-      - name: Bootstrap project files if missing
+      - name: Bootstrap Zero Pinger project
         run: |
           cat <<'EOF' > gradle.properties
           android.useAndroidX=true
           android.enableJetifier=true
           EOF
 
-          if [ ! -f settings.gradle ] && [ ! -f settings.gradle.kts ]; then
-            cat <<'EOF' > settings.gradle
+          cat <<'EOF' > settings.gradle
           pluginManagement {
             repositories {
               google()
@@ -51,19 +50,19 @@ jobs:
           rootProject.name = "ZeroPinger"
           include ':app'
           EOF
-          fi
 
-          if [ ! -f build.gradle ] && [ ! -f build.gradle.kts ]; then
-            cat <<'EOF' > build.gradle
+          cat <<'EOF' > build.gradle
           plugins {
             id 'com.android.application' version '8.2.0' apply false
           }
           EOF
-          fi
 
-          if [ ! -f app/build.gradle ] && [ ! -f app/build.gradle.kts ]; then
-            mkdir -p app
-            cat <<'EOF' > app/build.gradle
+          mkdir -p app/src/main/res/layout \
+                   app/src/main/res/drawable \
+                   app/src/main/res/values \
+                   app/src/main/java/com/ishansandeepa/zeropinger
+
+          cat <<'EOF' > app/build.gradle
           plugins {
             id 'com.android.application'
           }
@@ -76,8 +75,8 @@ jobs:
               applicationId "com.ishansandeepa.zeropinger"
               minSdk 24
               targetSdk 34
-              versionCode 1
-              versionName "1.0"
+              versionCode 2
+              versionName "2.0"
             }
 
             buildTypes {
@@ -97,16 +96,14 @@ jobs:
             implementation 'com.google.android.material:material:1.11.0'
           }
           EOF
-          fi
 
-          if [ ! -f app/src/main/AndroidManifest.xml ]; then
-            mkdir -p app/src/main
-            cat <<'EOF' > app/src/main/AndroidManifest.xml
+          cat <<'EOF' > app/src/main/AndroidManifest.xml
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
               <uses-permission android:name="android.permission.INTERNET" />
               <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+              <uses-permission android:name="android.permission.WAKE_LOCK" />
               <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
               <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
               <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -114,16 +111,20 @@ jobs:
               <application
                   android:allowBackup="true"
                   android:label="Zero Pinger"
-                  android:theme="@style/Theme.MaterialComponents.DayNight.NoActionBar">
+                  android:theme="@style/Theme.ZeroPinger">
 
                   <activity
-                      android:name=".MainActivity"
+                      android:name=".LoginActivity"
                       android:exported="true">
                       <intent-filter>
                           <action android:name="android.intent.action.MAIN" />
                           <category android:name="android.intent.category.LAUNCHER" />
                       </intent-filter>
                   </activity>
+
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="false" />
 
                   <service
                       android:name=".PingService"
@@ -132,90 +133,405 @@ jobs:
               </application>
           </manifest>
           EOF
-          fi
 
-          mkdir -p app/src/main/res/layout app/src/main/java/com/ishansandeepa/zeropinger
+          cat <<'EOF' > app/src/main/res/values/themes.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <style name="Theme.ZeroPinger" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+                  <item name="colorPrimary">#00D4FF</item>
+                  <item name="colorPrimaryVariant">#0099CC</item>
+                  <item name="colorOnPrimary">#04121D</item>
+                  <item name="android:colorBackground">#060A12</item>
+                  <item name="android:statusBarColor">#060A12</item>
+                  <item name="android:navigationBarColor">#060A12</item>
+              </style>
+          </resources>
+          EOF
 
-          if [ ! -f app/src/main/res/layout/activity_main.xml ]; then
-            cat <<'EOF' > app/src/main/res/layout/activity_main.xml
+          cat <<'EOF' > app/src/main/res/drawable/bg_navy_card.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android">
+              <solid android:color="#0C1524" />
+              <stroke android:width="1dp" android:color="#1B354D" />
+              <corners android:radius="12dp" />
+          </shape>
+          EOF
+
+          cat <<'EOF' > app/src/main/res/drawable/bg_cyan_btn.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android">
+              <gradient
+                  android:startColor="#00E5FF"
+                  android:endColor="#0099FF"
+                  android:angle="0" />
+              <corners android:radius="12dp" />
+          </shape>
+          EOF
+
+          cat <<'EOF' > app/src/main/res/drawable/bg_pwr_ring.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android"
+              android:shape="oval">
+              <solid android:color="#0B1422" />
+              <stroke android:width="3dp" android:color="#00D4FF" />
+          </shape>
+          EOF
+
+          cat <<'EOF' > app/src/main/res/layout/activity_login.xml
           <?xml version="1.0" encoding="utf-8"?>
           <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
               android:layout_width="match_parent"
               android:layout_height="match_parent"
-              android:background="#080A0C"
+              android:background="#060A12"
+              android:gravity="center_vertical"
+              android:orientation="vertical"
+              android:padding="22dp">
+
+              <TextView
+                  android:layout_width="60dp"
+                  android:layout_height="60dp"
+                  android:background="@drawable/bg_cyan_btn"
+                  android:gravity="center"
+                  android:text="⚡"
+                  android:textColor="#04121D"
+                  android:textSize="28sp" />
+
+              <TextView
+                  android:layout_width="wrap_content"
+                  android:layout_height="wrap_content"
+                  android:layout_marginTop="16dp"
+                  android:text="ZERO PINGER"
+                  android:textColor="#EAF6FF"
+                  android:textSize="24sp"
+                  android:textStyle="bold" />
+
+              <TextView
+                  android:id="@+id/tvSubtitle"
+                  android:layout_width="wrap_content"
+                  android:layout_height="wrap_content"
+                  android:layout_marginTop="4dp"
+                  android:text="Sign in once. Next opens skip login."
+                  android:textColor="#8FA9C0"
+                  android:textSize="13sp" />
+
+              <EditText
+                  android:id="@+id/etName"
+                  android:layout_width="match_parent"
+                  android:layout_height="48dp"
+                  android:layout_marginTop="18dp"
+                  android:background="@drawable/bg_navy_card"
+                  android:hint="Display Name (for register)"
+                  android:inputType="textPersonName"
+                  android:paddingHorizontal="14dp"
+                  android:textColor="#EAF6FF"
+                  android:textColorHint="#6C879E"
+                  android:visibility="gone" />
+
+              <EditText
+                  android:id="@+id/etEmail"
+                  android:layout_width="match_parent"
+                  android:layout_height="48dp"
+                  android:layout_marginTop="12dp"
+                  android:background="@drawable/bg_navy_card"
+                  android:hint="Email Address"
+                  android:inputType="textEmailAddress"
+                  android:paddingHorizontal="14dp"
+                  android:textColor="#EAF6FF"
+                  android:textColorHint="#6C879E" />
+
+              <EditText
+                  android:id="@+id/etPassword"
+                  android:layout_width="match_parent"
+                  android:layout_height="48dp"
+                  android:layout_marginTop="12dp"
+                  android:background="@drawable/bg_navy_card"
+                  android:hint="Password"
+                  android:inputType="textPassword"
+                  android:paddingHorizontal="14dp"
+                  android:textColor="#EAF6FF"
+                  android:textColorHint="#6C879E" />
+
+              <Button
+                  android:id="@+id/btnSubmit"
+                  android:layout_width="match_parent"
+                  android:layout_height="50dp"
+                  android:layout_marginTop="18dp"
+                  android:background="@drawable/bg_cyan_btn"
+                  android:text="LOGIN &amp; CONTINUE"
+                  android:textColor="#04121D"
+                  android:textStyle="bold" />
+
+              <TextView
+                  android:id="@+id/tvToggleMode"
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:layout_marginTop="14dp"
+                  android:gravity="center"
+                  android:text="New user? Create Account"
+                  android:textColor="#00D4FF"
+                  android:textSize="13sp" />
+          </LinearLayout>
+          EOF
+
+          cat <<'EOF' > app/src/main/res/layout/activity_main.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              android:layout_width="match_parent"
+              android:layout_height="match_parent"
+              android:background="#060A12"
               android:orientation="vertical"
               android:padding="16dp">
 
-              <TextView
+              <LinearLayout
                   android:layout_width="match_parent"
                   android:layout_height="wrap_content"
-                  android:fontFamily="monospace"
-                  android:gravity="center"
-                  android:text="ZERO PINGER"
-                  android:textColor="#FF1744"
-                  android:textSize="22sp"
-                  android:textStyle="bold" />
+                  android:gravity="center_vertical"
+                  android:orientation="horizontal">
 
-              <TextView
-                  android:layout_width="match_parent"
-                  android:layout_height="wrap_content"
-                  android:fontFamily="monospace"
-                  android:gravity="center"
-                  android:text="Powered By Ishan sandeepa"
-                  android:textColor="#9AA5B1"
-                  android:textSize="11sp" />
+                  <TextView
+                      android:id="@+id/btnInfo"
+                      android:layout_width="36dp"
+                      android:layout_height="36dp"
+                      android:gravity="center"
+                      android:text="ⓘ"
+                      android:textColor="#90B0C8"
+                      android:textSize="18sp" />
+
+                  <TextView
+                      android:layout_width="0dp"
+                      android:layout_height="wrap_content"
+                      android:layout_weight="1"
+                      android:gravity="center"
+                      android:text="Zero Pinger"
+                      android:textColor="#EAF6FF"
+                      android:textSize="18sp"
+                      android:textStyle="bold" />
+
+                  <TextView
+                      android:id="@+id/btnLogout"
+                      android:layout_width="wrap_content"
+                      android:layout_height="36dp"
+                      android:gravity="center"
+                      android:paddingHorizontal="8dp"
+                      android:text="Reset"
+                      android:textColor="#00D4FF"
+                      android:textSize="12sp" />
+              </LinearLayout>
 
               <Button
                   android:id="@+id/btnPower"
-                  android:layout_width="160dp"
-                  android:layout_height="160dp"
-                  android:layout_gravity="center"
-                  android:layout_marginTop="16dp"
-                  android:backgroundTint="#B71C1C"
-                  android:fontFamily="monospace"
-                  android:text="PWR OFF"
-                  android:textColor="#FFFFFF"
-                  android:textSize="18sp"
+                  android:layout_width="136dp"
+                  android:layout_height="136dp"
+                  android:layout_gravity="center_horizontal"
+                  android:layout_marginTop="14dp"
+                  android:background="@drawable/bg_pwr_ring"
+                  android:text="⚡\nPWR OFF"
+                  android:textColor="#00E5FF"
+                  android:textSize="15sp"
                   android:textStyle="bold" />
 
-              <Spinner
-                  android:id="@+id/spinnerTarget"
+              <TextView
+                  android:id="@+id/tvBgStatus"
                   android:layout_width="match_parent"
-                  android:layout_height="44dp"
-                  android:layout_marginTop="16dp"
-                  android:background="#12161C" />
-
-              <Spinner
-                  android:id="@+id/spinnerInterval"
-                  android:layout_width="match_parent"
-                  android:layout_height="44dp"
+                  android:layout_height="wrap_content"
                   android:layout_marginTop="8dp"
-                  android:background="#12161C" />
+                  android:gravity="center"
+                  android:text="BG WakeLock: STANDBY"
+                  android:textColor="#8FA9C0"
+                  android:textSize="11sp" />
+
+              <LinearLayout
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:layout_marginTop="14dp"
+                  android:background="@drawable/bg_navy_card"
+                  android:gravity="center_vertical"
+                  android:orientation="horizontal"
+                  android:paddingHorizontal="12dp">
+
+                  <TextView
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:text="Target Network"
+                      android:textColor="#D4E8F8"
+                      android:textSize="13sp" />
+
+                  <Spinner
+                      android:id="@+id/spinnerTarget"
+                      android:layout_width="0dp"
+                      android:layout_height="46dp"
+                      android:layout_weight="1" />
+              </LinearLayout>
+
+              <LinearLayout
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:layout_marginTop="10dp"
+                  android:background="@drawable/bg_navy_card"
+                  android:gravity="center_vertical"
+                  android:orientation="horizontal"
+                  android:paddingHorizontal="12dp">
+
+                  <TextView
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:text="Ping Interval"
+                      android:textColor="#D4E8F8"
+                      android:textSize="13sp" />
+
+                  <Spinner
+                      android:id="@+id/spinnerInterval"
+                      android:layout_width="0dp"
+                      android:layout_height="46dp"
+                      android:layout_weight="1" />
+              </LinearLayout>
+
+              <TextView
+                  android:layout_width="wrap_content"
+                  android:layout_height="wrap_content"
+                  android:layout_marginTop="14dp"
+                  android:text="LOG CONSOLE"
+                  android:textColor="#00D4FF"
+                  android:textSize="11sp"
+                  android:textStyle="bold" />
 
               <ScrollView
                   android:id="@+id/scrollLog"
                   android:layout_width="match_parent"
                   android:layout_height="0dp"
+                  android:layout_marginTop="6dp"
                   android:layout_weight="1"
-                  android:layout_marginTop="12dp"
-                  android:background="#0D1015"
-                  android:padding="8dp">
+                  android:background="@drawable/bg_navy_card"
+                  android:padding="10dp">
 
                   <TextView
                       android:id="@+id/tvLog"
                       android:layout_width="match_parent"
                       android:layout_height="wrap_content"
                       android:fontFamily="monospace"
-                      android:text="> READY\n"
-                      android:textColor="#FF5252"
+                      android:text="> Ready. Background WakeLock enabled.\n"
+                      android:textColor="#7EE8FF"
                       android:textSize="12sp" />
               </ScrollView>
+
+              <LinearLayout
+                  android:layout_width="match_parent"
+                  android:layout_height="48dp"
+                  android:layout_marginTop="10dp"
+                  android:background="@drawable/bg_navy_card"
+                  android:gravity="center"
+                  android:orientation="horizontal">
+
+                  <TextView
+                      android:id="@+id/tabPinger"
+                      android:layout_width="0dp"
+                      android:layout_height="match_parent"
+                      android:layout_weight="1"
+                      android:gravity="center"
+                      android:text="⚡ Pinger"
+                      android:textColor="#00E5FF"
+                      android:textSize="12sp"
+                      android:textStyle="bold" />
+
+                  <TextView
+                      android:id="@+id/tabInfo"
+                      android:layout_width="0dp"
+                      android:layout_height="match_parent"
+                      android:layout_weight="1"
+                      android:gravity="center"
+                      android:text="ⓘ Info"
+                      android:textColor="#8FA9C0"
+                      android:textSize="12sp" />
+
+                  <TextView
+                      android:id="@+id/tabData"
+                      android:layout_width="0dp"
+                      android:layout_height="match_parent"
+                      android:layout_weight="1"
+                      android:gravity="center"
+                      android:text="◎ Data"
+                      android:textColor="#8FA9C0"
+                      android:textSize="12sp" />
+              </LinearLayout>
           </LinearLayout>
           EOF
-          fi
 
-          if [ ! -f app/src/main/java/com/ishansandeepa/zeropinger/PingService.java ]; then
-            cat <<'EOF' > app/src/main/java/com/ishansandeepa/zeropinger/PingService.java
+          cat <<'EOF' > app/src/main/java/com/ishansandeepa/zeropinger/LoginActivity.java
+          package com.ishansandeepa.zeropinger;
+
+          import android.content.Intent;
+          import android.content.SharedPreferences;
+          import android.os.Bundle;
+          import android.text.TextUtils;
+          import android.view.View;
+          import android.widget.Button;
+          import android.widget.EditText;
+          import android.widget.TextView;
+          import android.widget.Toast;
+
+          import androidx.appcompat.app.AppCompatActivity;
+
+          public class LoginActivity extends AppCompatActivity {
+
+              private boolean isRegisterMode = false;
+
+              @Override
+              protected void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+
+                  SharedPreferences prefs = getSharedPreferences("zero_pinger_auth", MODE_PRIVATE);
+                  if (prefs.getBoolean("logged_in", false)) {
+                      openMain();
+                      return;
+                  }
+
+                  setContentView(R.layout.activity_login);
+
+                  EditText etName = findViewById(R.id.etName);
+                  EditText etEmail = findViewById(R.id.etEmail);
+                  EditText etPassword = findViewById(R.id.etPassword);
+                  Button btnSubmit = findViewById(R.id.btnSubmit);
+                  TextView tvToggle = findViewById(R.id.tvToggleMode);
+                  TextView tvSubtitle = findViewById(R.id.tvSubtitle);
+
+                  tvToggle.setOnClickListener(v -> {
+                      isRegisterMode = !isRegisterMode;
+                      etName.setVisibility(isRegisterMode ? View.VISIBLE : View.GONE);
+                      btnSubmit.setText(isRegisterMode ? "REGISTER & CONTINUE" : "LOGIN & CONTINUE");
+                      tvToggle.setText(isRegisterMode ? "Already have an account? Login" : "New user? Create Account");
+                      tvSubtitle.setText(isRegisterMode ? "Create your local profile once." : "Sign in once. Next opens skip login.");
+                  });
+
+                  btnSubmit.setOnClickListener(v -> {
+                      String email = etEmail.getText().toString().trim();
+                      String pass = etPassword.getText().toString().trim();
+                      if (TextUtils.isEmpty(email) || TextUtils.isEmpty(pass)) {
+                          Toast.makeText(this, "Enter email and password", Toast.LENGTH_SHORT).show();
+                          return;
+                      }
+                      String name = etName.getText().toString().trim();
+                      if (TextUtils.isEmpty(name)) {
+                          name = email.split("@")[0];
+                      }
+
+                      prefs.edit()
+                              .putBoolean("logged_in", true)
+                              .putString("user_email", email)
+                              .putString("user_name", name)
+                              .apply();
+
+                      openMain();
+                  });
+              }
+
+              private void openMain() {
+                  startActivity(new Intent(this, MainActivity.class));
+                  finish();
+              }
+          }
+          EOF
+
+          cat <<'EOF' > app/src/main/java/com/ishansandeepa/zeropinger/PingService.java
           package com.ishansandeepa.zeropinger;
 
           import android.app.Notification;
@@ -225,6 +541,7 @@ jobs:
           import android.content.Intent;
           import android.os.Build;
           import android.os.IBinder;
+          import android.os.PowerManager;
 
           import androidx.core.app.NotificationCompat;
 
@@ -234,33 +551,46 @@ jobs:
           import java.util.Locale;
 
           public class PingService extends Service {
-              public static final String CHANNEL_ID = "ZeroPingerChannel";
+              public static final String CHANNEL_ID = "ZeroPingerBG";
               public static final String ACTION_LOG = "com.ishansandeepa.zeropinger.LOG";
               public static volatile boolean isRunning = false;
+              public static volatile String lastHost = "hutch.lk";
 
               private Thread pingThread;
+              private PowerManager.WakeLock wakeLock;
 
               @Override
               public void onCreate() {
                   super.onCreate();
-                  createNotificationChannel();
+                  createChannel();
+                  PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
+                  if (pm != null) {
+                      wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ZeroPinger:WakeLock");
+                      wakeLock.setReferenceCounted(false);
+                  }
               }
 
               @Override
               public int onStartCommand(Intent intent, int flags, int startId) {
-                  String host = intent != null ? intent.getStringExtra("HOST") : "hutch.lk";
+                  String host = intent != null && intent.getStringExtra("HOST") != null
+                          ? intent.getStringExtra("HOST") : "hutch.lk";
                   long intervalMs = intent != null ? intent.getLongExtra("INTERVAL", 1500L) : 1500L;
+                  lastHost = host;
 
                   Notification notification = new NotificationCompat.Builder(this, CHANNEL_ID)
-                          .setContentTitle("Zero Pinger Active")
-                          .setContentText("Pinging " + host + "...")
+                          .setContentTitle("Zero Pinger Running")
+                          .setContentText("Background pinging " + host)
                           .setSmallIcon(android.R.drawable.stat_notify_sync)
                           .setOngoing(true)
                           .build();
 
-                  startForeground(1, notification);
-                  isRunning = true;
+                  startForeground(101, notification);
 
+                  if (wakeLock != null && !wakeLock.isHeld()) {
+                      wakeLock.acquire(6 * 60 * 60 * 1000L);
+                  }
+
+                  isRunning = true;
                   if (pingThread != null) {
                       pingThread.interrupt();
                   }
@@ -271,15 +601,15 @@ jobs:
                           String time = sdf.format(new Date());
                           try {
                               long start = System.currentTimeMillis();
-                              boolean reachable = InetAddress.getByName(host).isReachable(2000);
+                              boolean ok = InetAddress.getByName(host).isReachable(2000);
                               long rtt = System.currentTimeMillis() - start;
-                              if (reachable) {
-                                  sendLog("[" + time + "] Reply from " + host + " time=" + rtt + "ms");
+                              if (ok) {
+                                  sendLog("[" + time + "] " + host + " " + rtt + "ms");
                               } else {
-                                  sendLog("[" + time + "] Ping timeout (" + host + ")");
+                                  sendLog("[" + time + "] " + host + " timeout");
                               }
                           } catch (Exception e) {
-                              sendLog("[" + time + "] Error: " + host);
+                              sendLog("[" + time + "] " + host + " err");
                           }
 
                           try {
@@ -295,10 +625,10 @@ jobs:
               }
 
               private void sendLog(String msg) {
-                  Intent logIntent = new Intent(ACTION_LOG);
-                  logIntent.putExtra("MSG", msg);
-                  logIntent.setPackage(getPackageName());
-                  sendBroadcast(logIntent);
+                  Intent i = new Intent(ACTION_LOG);
+                  i.putExtra("MSG", msg);
+                  i.setPackage(getPackageName());
+                  sendBroadcast(i);
               }
 
               @Override
@@ -306,6 +636,9 @@ jobs:
                   isRunning = false;
                   if (pingThread != null) {
                       pingThread.interrupt();
+                  }
+                  if (wakeLock != null && wakeLock.isHeld()) {
+                      wakeLock.release();
                   }
                   super.onDestroy();
               }
@@ -315,28 +648,29 @@ jobs:
                   return null;
               }
 
-              private void createNotificationChannel() {
+              private void createChannel() {
                   if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                      NotificationChannel channel = new NotificationChannel(
-                              CHANNEL_ID, "Zero Pinger Service", NotificationManager.IMPORTANCE_LOW);
-                      NotificationManager manager = getSystemService(NotificationManager.class);
-                      if (manager != null) {
-                          manager.createNotificationChannel(channel);
+                      NotificationChannel ch = new NotificationChannel(
+                              CHANNEL_ID, "Zero Pinger Background", NotificationManager.IMPORTANCE_LOW);
+                      NotificationManager nm = getSystemService(NotificationManager.class);
+                      if (nm != null) {
+                          nm.createNotificationChannel(ch);
                       }
                   }
               }
           }
           EOF
-          fi
 
-          if [ ! -f app/src/main/java/com/ishansandeepa/zeropinger/MainActivity.java ]; then
-            cat <<'EOF' > app/src/main/java/com/ishansandeepa/zeropinger/MainActivity.java
+          cat <<'EOF' > app/src/main/java/com/ishansandeepa/zeropinger/MainActivity.java
           package com.ishansandeepa.zeropinger;
 
+          import android.Manifest;
           import android.content.BroadcastReceiver;
           import android.content.Context;
           import android.content.Intent;
           import android.content.IntentFilter;
+          import android.content.SharedPreferences;
+          import android.content.pm.PackageManager;
           import android.os.Build;
           import android.os.Bundle;
           import android.widget.ArrayAdapter;
@@ -346,12 +680,14 @@ jobs:
           import android.widget.TextView;
 
           import androidx.appcompat.app.AppCompatActivity;
+          import androidx.core.app.ActivityCompat;
+          import androidx.core.content.ContextCompat;
 
           public class MainActivity extends AppCompatActivity {
 
               private Button btnPower;
+              private TextView tvBgStatus, tvLog;
               private Spinner spinnerTarget, spinnerInterval;
-              private TextView tvLog;
               private ScrollView scrollLog;
 
               private final String[] targetNames = {
@@ -359,13 +695,11 @@ jobs:
                       "Google (Default)", "Cloudflare (1.1.1.1)",
                       "Google DNS (8.8.8.8)", "YouTube", "Fast.com (Speed)"
               };
-
               private final String[] targetHosts = {
                       "hutch.lk", "dialog.lk", "mobitel.lk", "airtel.lk",
                       "google.com", "1.1.1.1", "8.8.8.8", "youtube.com", "fast.com"
               };
-
-              private final String[] intervalLabels = {"1 Second", "1.5 Seconds", "2 Seconds", "3 Seconds"};
+              private final String[] intervalLabels = {"1s", "1.5s", "2s", "3s"};
               private final long[] intervalValues = {1000L, 1500L, 2000L, 3000L};
 
               private final BroadcastReceiver logReceiver = new BroadcastReceiver() {
@@ -384,10 +718,19 @@ jobs:
                   super.onCreate(savedInstanceState);
                   setContentView(R.layout.activity_main);
 
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                      if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                              != PackageManager.PERMISSION_GRANTED) {
+                          ActivityCompat.requestPermissions(this,
+                                  new String[]{Manifest.permission.POST_NOTIFICATIONS}, 10);
+                      }
+                  }
+
                   btnPower = findViewById(R.id.btnPower);
+                  tvBgStatus = findViewById(R.id.tvBgStatus);
+                  tvLog = findViewById(R.id.tvLog);
                   spinnerTarget = findViewById(R.id.spinnerTarget);
                   spinnerInterval = findViewById(R.id.spinnerInterval);
-                  tvLog = findViewById(R.id.tvLog);
                   scrollLog = findViewById(R.id.scrollLog);
 
                   spinnerTarget.setAdapter(new ArrayAdapter<>(
@@ -395,44 +738,59 @@ jobs:
                   spinnerInterval.setAdapter(new ArrayAdapter<>(
                           this, android.R.layout.simple_spinner_dropdown_item, intervalLabels));
 
-                  updateButtonUI(PingService.isRunning);
+                  refreshState();
 
                   btnPower.setOnClickListener(v -> {
                       if (!PingService.isRunning) {
                           String host = targetHosts[spinnerTarget.getSelectedItemPosition()];
                           long interval = intervalValues[spinnerInterval.getSelectedItemPosition()];
-
-                          Intent serviceIntent = new Intent(this, PingService.class);
-                          serviceIntent.putExtra("HOST", host);
-                          serviceIntent.putExtra("INTERVAL", interval);
-
+                          Intent i = new Intent(this, PingService.class);
+                          i.putExtra("HOST", host);
+                          i.putExtra("INTERVAL", interval);
                           if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                              startForegroundService(serviceIntent);
+                              startForegroundService(i);
                           } else {
-                              startService(serviceIntent);
+                              startService(i);
                           }
-                          tvLog.append("> LINK ACTIVE: " + host + "\n");
-                          updateButtonUI(true);
+                          tvLog.append("> BG START: " + host + "\n");
                       } else {
                           stopService(new Intent(this, PingService.class));
-                          tvLog.append("> LINK TERMINATED\n");
-                          updateButtonUI(false);
+                          tvLog.append("> BG STOP\n");
                       }
+                      refreshState();
                   });
+
+                  findViewById(R.id.btnLogout).setOnClickListener(v -> {
+                      SharedPreferences prefs = getSharedPreferences("zero_pinger_auth", MODE_PRIVATE);
+                      prefs.edit().putBoolean("logged_in", false).apply();
+                      startActivity(new Intent(this, LoginActivity.class));
+                      finish();
+                  });
+
+                  findViewById(R.id.tabInfo).setOnClickListener(v ->
+                          tvLog.append("> Zero Pinger v2.0 | Powered By Ishan sandeepa\n"));
+
+                  findViewById(R.id.tabData).setOnClickListener(v ->
+                          tvLog.append("> Tip: Set Battery -> Unrestricted for screen-off ping\n"));
               }
 
-              private void updateButtonUI(boolean running) {
-                  btnPower.setText(running ? "PWR ON" : "PWR OFF");
+              private void refreshState() {
+                  boolean running = PingService.isRunning;
+                  btnPower.setText(running ? "⚡\nPWR ON" : "⚡\nPWR OFF");
+                  tvBgStatus.setText(running
+                          ? "BG WakeLock: ACTIVE (" + PingService.lastHost + ")"
+                          : "BG WakeLock: STANDBY");
               }
 
               @Override
               protected void onResume() {
                   super.onResume();
-                  IntentFilter filter = new IntentFilter(PingService.ACTION_LOG);
+                  refreshState();
+                  IntentFilter f = new IntentFilter(PingService.ACTION_LOG);
                   if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                      registerReceiver(logReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
+                      registerReceiver(logReceiver, f, Context.RECEIVER_NOT_EXPORTED);
                   } else {
-                      registerReceiver(logReceiver, filter);
+                      registerReceiver(logReceiver, f);
                   }
               }
 
@@ -443,7 +801,6 @@ jobs:
               }
           }
           EOF
-          fi
 
       - name: Build Debug APK
         run: |
